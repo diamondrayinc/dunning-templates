@@ -1,0 +1,14 @@
+{
+  "name": "dunning-templates",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Static dunning email + cancel survey template generator (Diamond Ray Inc). Build output in dist/.",
+  "scripts": {
+    "build": "cd src && python3 pdfgen.py",
+    "dev": "wrangler pages dev dist --port 8798",
+    "test": "python3 tests/check.py && python3 tests/gen_check.py"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

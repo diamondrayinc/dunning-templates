@@ -1,0 +1,325 @@
+"""Content for Dunning Templates (traffic build #7). Original writing by Diamond Ray Inc.
+Every factual statement about law or Stripe cites an official source checked on CHECKED.
+Templates use two kinds of placeholders:
+  [[token]]  filled in by the generator (industry, tone, schedule, business name)
+  {{merge}}  left in the output for the user's own email tool to fill (first name, amount, links...)"""
+
+CHECKED = "2026-11-20"
+CHECKED_TXT = "November 20, 2026"
+BUCKFIX = "https://buckfix.liteflow.app"
+DECODER = "https://decline-decoder.pages.dev"
+OPERATOR = "Diamond Ray Inc"
+EMAIL = "support@liteflow.app"
+
+DISCLAIMER = ("General information, not legal advice. Email and cancellation rules depend on where you and your customers are and on what each "
+              "message says. Have a lawyer review your own emails and cancel flow, and check the official sources we link.")
+AFFIL = ("Not affiliated with, endorsed by or sponsored by Stripe or any email provider. Stripe is a trademark of its owner and is mentioned "
+         "only to describe where these templates can be used.")
+NO_STATS = "We don't promise a recovery rate. Results depend on your customers, your prices and your retry settings."
+
+# id: (title, url, publisher)
+SRC = {
+    "ftc_canspam": ("CAN-SPAM Act: A Compliance Guide for Business", "https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business", "Federal Trade Commission (dated August 2023, edited January 2024)"),
+    "stripe_retries": ("Automate payment retries", "https://docs.stripe.com/billing/revenue-recovery/smart-retries", "Stripe documentation"),
+    "stripe_emails": ("Automate customer emails", "https://docs.stripe.com/billing/revenue-recovery/customer-emails", "Stripe documentation"),
+    "stripe_recovery": ("Revenue recovery", "https://docs.stripe.com/billing/revenue-recovery", "Stripe documentation"),
+    "stripe_portal": ("Configure the customer portal", "https://docs.stripe.com/customer-management/configure-portal", "Stripe documentation"),
+    "stripe_cancel": ("Add a cancellation page to the customer portal", "https://docs.stripe.com/customer-management/cancellation-page", "Stripe documentation"),
+    "stripe_declines": ("Decline codes", "https://docs.stripe.com/declines/codes", "Stripe documentation"),
+    "ised_casl": ("Canada's anti-spam legislation", "https://ised-isde.canada.ca/site/canada-anti-spam-legislation/en", "Innovation, Science and Economic Development Canada"),
+    "oag_ccpa": ("California Consumer Privacy Act (CCPA)", "https://oag.ca.gov/privacy/ccpa", "California Department of Justice (page updated August 28, 2026)"),
+    "ftc_coppa": ("Children's Online Privacy Protection Rule (COPPA)", "https://www.ftc.gov/legal-library/browse/rules/childrens-online-privacy-protection-rule-coppa", "Federal Trade Commission"),
+}
+
+# Facts used on guide pages: (text, [source ids])
+FACT_CANSPAM = [
+    ("CAN-SPAM covers commercial email, meaning messages whose primary purpose is to advertise or promote a product or service, and it has no exception for business-to-business email.", ["ftc_canspam"]),
+    ("A message whose content is only transactional or relationship content (for example, it completes or confirms a transaction the person already agreed to, or tells them about a change in their standing in an ongoing subscription or membership) must not have false or misleading routing information, but is otherwise exempt from most of the Act.", ["ftc_canspam"]),
+    ("The FTC says these categories are read narrowly: a message isn't transactional just because it goes to a subscriber or member.", ["ftc_canspam"]),
+    ("If an email mixes both kinds of content, it is treated as commercial when the subject line would lead a reasonable reader to think it's an ad, or when the transactional part doesn't come mainly at the beginning.", ["ftc_canspam"]),
+    ("Commercial email must use accurate header information and a subject line that matches the content, identify itself as an ad, include a valid physical postal address, and explain clearly how to opt out of future marketing email.", ["ftc_canspam"]),
+    ("Opt-out requests must be honored within 10 business days, and the opt-out method must keep working for at least 30 days after you send the message.", ["ftc_canspam"]),
+    ("Subscribers and members can opt out of marketing email even though they have a subscription with you.", ["ftc_canspam"]),
+    ("The FTC's guide lists penalties of up to $53,088 for each email that violates the Act (the figure as edited in January 2024).", ["ftc_canspam"]),
+    ("Other countries have their own rules. Canada, for example, has its own anti-spam legislation (CASL).", ["ised_casl"]),
+]
+FACT_STRIPE_RETRY = [
+    ("Stripe's Smart Retries retries failed subscription and invoice payments. Stripe says it is on by default for new accounts and set to up to 8 retries within 2 weeks; you can choose a window of 1 week, 2 weeks, 3 weeks, 1 month or 2 months.", ["stripe_retries"]),
+    ("Stripe doesn't retry some failures, including hard declines such as lost_card, stolen_card, incorrect_number and authentication_required, until the customer adds a new payment method.", ["stripe_retries"]),
+    ("When retries run out, Stripe can cancel the subscription, mark it unpaid, leave it past due, or pause it if the subscription is eligible, depending on your settings.", ["stripe_retries"]),
+    ("Stripe can email your customer after each failed card payment, with a link to update the payment method, if you turn on \u201cSend emails when card payments fail\u201d. It can also email customers before a card on file expires.", ["stripe_emails"]),
+    ("Stripe lists automatic card updates among its revenue recovery features: it updates a customer's card details when they get a new card number.", ["stripe_recovery"]),
+]
+FACT_STRIPE_CANCEL = [
+    ("Stripe's customer portal can let customers cancel, collect a cancellation reason, show the benefits they'd lose, and offer a retention coupon.", ["stripe_portal"]),
+    ("In the portal settings you choose which reasons customers see from a fixed list of eight; an \u201cother\u201d choice lets the customer type a short note.", ["stripe_cancel"]),
+    ("You can find the reasons customers chose on the subscription's details page in the Dashboard, in Stripe Sigma, and in the subscription.updated webhook.", ["stripe_cancel"]),
+    ("The redesigned portal can also let customers pause a subscription, for a duration you choose from up to five preset options, starting at the end of the current billing period.", ["stripe_portal"]),
+]
+# Eight generic cancellation-reason labels used by the survey templates (original wording, not copied from any vendor).
+PORTAL_REASONS = ["Too costly for what I get", "Missing a feature I need", "Moved to a different product", "Don't need it anymore",
+                  "Disappointing support", "Hard to use", "Disappointing quality", "Something else"]
+EXP, FEAT, ALT, NONEED, SERV, EASE, QUAL, OTHER = PORTAL_REASONS
+
+# ------------------------------------------------------------------ email + survey templates
+TONES = {
+    "friendly": {"label": "Friendly", "greeting": "Hi {{first_name}},", "signoff": "Thanks,\nThe [[biz]] team",
+                 "e1_open": "Quick heads-up: we tried to charge {{amount}} for your [[biz]] [[plan]] on {{failed_date}}, and the payment didn't go through."},
+    "direct": {"label": "Direct", "greeting": "Hello {{first_name}},", "signoff": "Regards,\n[[biz]] billing",
+               "e1_open": "We tried to charge {{amount}} for your [[biz]] [[plan]] on {{failed_date}}, and the payment was declined."},
+}
+ENDS = {
+    "cancel": {"label": "Cancel it", "e3_subject": "Your [[plan]] will be cancelled on {{end_date}}",
+               "end_effect": "your [[plan]] will be cancelled and [[access]] will stop",
+               "final_subject": "Final notice: your [[plan]] ends today", "final_effect": "Your [[plan]] is set to end today",
+               "after_line": "You're welcome back any time.", "ended": "ended"},
+    "pause": {"label": "Pause it", "e3_subject": "Your [[plan]] will be paused on {{end_date}}",
+              "end_effect": "your [[plan]] will be paused and [[access]] will stop until the payment method is updated",
+              "final_subject": "Final notice: your [[plan]] pauses today", "final_effect": "Your [[plan]] is set to pause today",
+              "after_line": "Your [[plan]] will stay paused, and you can restart it any time by updating your payment method.", "ended": "was paused"},
+}
+WINDOWS = [7, 14, 21, 28]
+DEFAULTS = {"tone": "friendly", "end": "cancel", "window": 14, "pause": True, "downgrade": True, "discount": False, "winback": True, "biz": ""}
+
+FOOTER_TX = "\u2014\n[[biz]] \u00b7 {{physical_address}}\nYou're getting this email because of your [[plan]] with [[biz]]. It's about your account, not marketing."
+FOOTER_MKT = ("\u2014\nThis is a promotional email from [[biz]], {{physical_address}}.\n"
+              "Don't want marketing emails from us? Unsubscribe here: {{unsubscribe_link}}")
+
+EMAILS = [
+    {"key": "e1", "n": 1, "day": "d0", "kind": "transactional",
+     "subject": "Your [[plan]] payment didn't go through",
+     "preview": "Nothing has changed yet. Updating your card takes a moment.",
+     "body": "[[greeting]]\n\n[[e1_open]]\n\nThis often happens when a card expires or is replaced, or when the bank declines a charge it doesn't recognize. Your [[plan]] is still active while we sort it out.\n\nUpdate your payment method here:\n{{update_link}}\n\nWe'll retry the payment automatically. If you've already updated your card, you can ignore this email.\n\nQuestions? Reply to this email or write to {{support_email}}.\n\n[[signoff]]\n\n[[footer_tx]]"},
+    {"key": "e2", "n": 2, "day": "d1", "kind": "transactional",
+     "subject": "Reminder: please update your card for [[biz]]",
+     "preview": "We still couldn't collect {{amount}} for your [[plan]].",
+     "body": "[[greeting]]\n\nWe still haven't been able to collect {{amount}} for your [[plan]]. One of these usually fixes it:\n\n- New or replaced card? Add the new details here: {{update_link}}\n- Card still valid? Your bank may have blocked the charge. A call to the number on the back of the card can clear it, and our next retry can then go through.\n- Want to pay another way? Reply and we'll help.\n\n[[hint]]\n\n[[signoff]]\n\n[[footer_tx]]"},
+    {"key": "e3", "n": 3, "day": "d2", "kind": "transactional",
+     "subject": "[[e3_subject]]",
+     "preview": "Here's what changes on {{end_date}} if the card isn't updated.",
+     "body": "[[greeting]]\n\nWe've tried several times to collect {{amount}} for your [[plan]], without success. If your payment method isn't updated by {{end_date}}, [[end_effect]].\n\nHere's what you'd lose:\n[[lose_list]]\n\nUpdate your payment method:\n{{update_link}}\n\nIf you meant to cancel, that's fine. Reply and let us know, and we'll stop these reminders.\n\n[[signoff]]\n\n[[footer_tx]]"},
+    {"key": "e4", "n": 4, "day": "d3", "kind": "transactional",
+     "subject": "[[final_subject]]",
+     "preview": "This is the last reminder we'll send about this payment.",
+     "body": "[[greeting]]\n\n[[final_effect]] because we couldn't collect {{amount}}. This is our last reminder about this payment.\n\nTo keep your [[plan]], update your payment method today:\n{{update_link}}\n\nIf you'd rather end things here, you don't need to do anything. [[after_line]]\n\nWe'd be glad to keep you as a [[customer]].\n\n[[signoff]]\n\n[[footer_tx]]"},
+]
+WINBACK = {"key": "wb", "kind": "marketing",
+           "subject": "Want to come back to [[biz]]?",
+           "preview": "Your [[plan]] [[ended]] after a payment problem. Restarting is quick.",
+           "body": "[[greeting]]\n\nYour [[plan]] with [[biz]] [[ended]] on {{end_date}} after we couldn't collect a payment. If that wasn't what you wanted, you can restart here:\n{{rejoin_link}}\n\n[Optional: add one clear offer with its terms and end date, or delete this line.]\n\nIf you've moved on, you don't need to reply.\n\n[[signoff]]\n\n[[footer_mkt]]"}
+CONFIRM = {"key": "cc", "kind": "transactional",
+           "subject": "Your [[plan]] is cancelled",
+           "preview": "The details, for your records.",
+           "body": "[[greeting]]\n\nThis confirms that your [[biz]] [[plan]] is cancelled. You'll have [[access]] until {{access_end_date}}, and you won't be charged again unless you rejoin.\n\nIf you told us why you left, thank you. It helps us improve.\n\nChanged your mind? You can rejoin here:\n{{rejoin_link}}\n\n[[signoff]]\n\n[[footer_tx]]"}
+
+OFFERS = {
+    "pause": "Offer a pause: \u201cWould a break help? Pause your [[plan]] for {{pause_length}} instead of cancelling, and pick up where you left off.\u201d",
+    "downgrade": "Offer a smaller plan: \u201cKeep your [[plan]] for less: switch to {{cheaper_plan}} at {{cheaper_price}}.\u201d",
+    "discount": "Offer a discount: \u201cStay for {{discount_offer}} for the next {{discount_months}} months.\u201d (State the full price and when the discount ends.)",
+}
+
+# ------------------------------------------------------------------ industries
+# reasons: (survey label, closest Stripe portal reason, offer key or None, follow-up line or None)
+INDUSTRIES = {
+ "gyms": {"name": "Gyms", "title": "Gym membership", "customer": "member", "plan": "membership", "access": "gym access",
+   "lose": ["Access to the gym and any classes your plan includes", "Classes or sessions you've already booked", "Your current monthly rate, if it's one we no longer offer"],
+   "hint": "Prefer to sort it out in person? The front desk can help you update your card on your next visit.",
+   "reasons": [("It costs more than I want to spend right now", EXP, "downgrade", None),
+               ("I'm not coming in often enough", NONEED, "pause", None),
+               ("I need a break for an injury or health reason", OTHER, "pause", "Don't ask for medical details; the pause is enough."),
+               ("I'm moving or my schedule changed", OTHER, "pause", None),
+               ("It's too crowded or the equipment I want is often taken", QUAL, None, "Ask which days and times are worst, and pass it to the floor manager."),
+               ("I joined a different gym", ALT, "discount", None),
+               ("I had a problem with staff or service", SERV, None, "Offer a call or reply from a manager.")],
+   "lede": "Gym members often miss a failed-payment notice until the front desk mentions it. A short, friendly sequence fixes most card problems before anyone has to bring it up at check-in.",
+   "tips": ["Keep the first email about the card, not the contract. Save terms like minimum periods for your own account pages.",
+            "Make the freeze or pause option easy to find, and make cancelling straightforward. Cancellation rules differ by state and country, so check the ones that apply where you operate.",
+            "Use the same reasons list at the front desk and online so your answers can be counted together."],
+   "faq": [("Should a gym freeze count as a cancel reason?", "Treat a freeze or pause as an outcome, not a reason. Ask why first, then offer the pause where it fits, such as for injury, travel or a busy season.")]},
+ "fitness-studios": {"name": "Fitness studios", "title": "Yoga, pilates and boutique studio", "customer": "member", "plan": "membership", "access": "class booking",
+   "lose": ["Booking classes on your plan", "Unused class credits, depending on your plan's rules", "Priority booking for popular classes, if your plan includes it"],
+   "hint": "If you'd rather update your card in the studio, just ask at the front desk before your next class.",
+   "reasons": [("It's too expensive for me right now", EXP, "downgrade", None),
+               ("I can't get to enough classes", NONEED, "pause", None),
+               ("The class times don't work for me", OTHER, None, "Ask which days and times would work and share it with whoever builds the schedule."),
+               ("I need a break for an injury, health or pregnancy", OTHER, "pause", "Don't ask for medical details."),
+               ("The classes or instructors weren't what I hoped", QUAL, None, None),
+               ("I'm going to a different studio", ALT, "discount", None),
+               ("I'm moving away", OTHER, None, None)],
+   "lede": "Studio memberships are personal, so the tone matters. These templates stay warm, keep the card fix in the first lines, and offer a pause before a cancel.",
+   "tips": ["If your plan uses class credits, say plainly what happens to unused credits if the membership ends. Don't threaten to wipe them if your policy doesn't.",
+            "A class pack can be a better \u201csmaller plan\u201d offer than a discount for members who simply come less often.",
+            "Ask about class times as their own answer. Scheduling problems are fixable in a way price is not."],
+   "faq": [("Should a studio offer a class pack instead of a discount?", "Often, yes. A member who comes less often may stay on a smaller plan, but only offer what you actually sell and state its price.")]},
+ "car-washes": {"name": "Car washes", "title": "Car wash membership", "customer": "member", "plan": "unlimited wash plan", "access": "unlimited washes",
+   "lose": ["Unlimited washes for the vehicle on your plan", "Use of the members' lane, if your location has one", "Your current monthly price, if it's lower than today's plans"],
+   "hint": "Got a new card? You can also ask an attendant to help you update it on your next visit.",
+   "reasons": [("I don't wash my car often enough", NONEED, "downgrade", None),
+               ("It costs too much", EXP, "downgrade", None),
+               ("I sold or replaced the car on my plan", OTHER, None, "Ask whether they'd like to move the plan to their new vehicle instead."),
+               ("I'm moving away from your locations", OTHER, None, None),
+               ("I wasn't happy with how clean the car got", QUAL, None, "Offer a free rewash or a manager follow-up, if you do that."),
+               ("The lines are too long", EASE, None, "Ask which days and times they usually come."),
+               ("I found a cheaper wash", ALT, "discount", None)],
+   "lede": "Unlimited wash plans renew quietly, so a failed card can go unnoticed until the gate doesn't open. These templates tell members early, in plain words, and offer a vehicle swap or smaller plan before a cancel.",
+   "tips": ["Ask about a replaced vehicle as its own answer. Moving the plan to the new car keeps the member and costs you nothing.",
+            "If your gate or plate reader stops recognizing unpaid plans, say so in email 3 so members aren't surprised at the entrance.",
+            "Keep emails short. Most members read them on a phone."],
+   "faq": [("What if the member replaced their car?", "That's a different problem from price. Offer to move the plan to the new vehicle before asking them to cancel.")]},
+ "saas": {"name": "SaaS", "title": "SaaS subscription", "customer": "customer", "plan": "subscription", "access": "access to your account",
+   "lose": ["Access to your workspace and the features on your plan", "Your team's seats and settings, under our data retention policy", "Your current price, if your plan is no longer sold"],
+   "hint": "If your company pays by invoice or needs a purchase order, reply and we'll set that up.",
+   "reasons": [("It's too expensive for what we use", EXP, "downgrade", None),
+               ("It's missing a feature we need", FEAT, None, "Ask which feature, and say honestly whether it's planned."),
+               ("We switched to another tool", ALT, "discount", "Ask which one, if they're willing to say."),
+               ("We're not using it enough", NONEED, "pause", None),
+               ("It was hard to set up or use", EASE, None, "Offer a short setup call or a help article."),
+               ("Bugs or reliability problems", QUAL, None, None),
+               ("Support didn't solve my problem", SERV, None, "Offer a direct reply from a senior support person."),
+               ("Our project or company ended", NONEED, None, None)],
+   "lede": "In B2B software, the person who owns the card often isn't the person using the product. These templates make the update link easy to forward and offer invoice billing for companies that need it.",
+   "tips": ["Send dunning emails to the billing contact and, if you have one, the account owner. The card holder may be in finance.",
+            "Say what happens to data with a link to your actual retention policy. Don't invent a deadline you don't enforce.",
+            "\u201cMissing a feature\u201d answers are product research. Tag them by feature, not just by count."],
+   "faq": [("Who should get the failed-payment email in B2B?", "The billing contact on the customer record, plus the account owner if that's a different person and they should see billing details. Treat the update link as private: only send it to people allowed to change the card.")]},
+ "newsletters": {"name": "Paid newsletters", "title": "Paid newsletter", "customer": "subscriber", "plan": "paid subscription", "access": "paid posts",
+   "lose": ["New paid posts in your inbox", "The full archive of paid posts", "Subscriber-only threads or comments, if we run them"],
+   "hint": "Reading on a work email? If the card belongs to someone else, forward this link to them.",
+   "reasons": [("I don't have time to read it", NONEED, "pause", None),
+               ("It's too expensive for me", EXP, "downgrade", None),
+               ("The writing or topics changed", QUAL, None, "Ask which topics they came for."),
+               ("I subscribed for one story or topic", NONEED, None, None),
+               ("I'm reading something else now", ALT, "discount", None),
+               ("I had a billing or account problem", SERV, None, "Reply personally; this one may be a dunning problem, not a churn reason.")],
+   "lede": "For a paid newsletter, the failed-payment email lands in the same inbox as the writing. Keep it short, keep it in your own voice, and never bury the update link under a promo.",
+   "tips": ["Don't put a new post or an ad inside a dunning email. Mixing promotions into a payment notice can change how the email is classified under CAN-SPAM.",
+            "If you offer a cheaper annual plan, mention it on the cancel screen, not in the failed-payment emails.",
+            "A \u201ctoo many emails\u201d answer may be fixed by a digest setting rather than a discount."],
+   "faq": [("Can I include my latest post in the failed-payment email?", "It's safer not to. The FTC treats a mixed email as commercial if the transactional part isn't mainly at the beginning or the subject line suggests a promotion, and commercial email needs an opt-out and postal address.")]},
+ "online-courses": {"name": "Online courses", "title": "Online course membership", "customer": "member", "plan": "membership", "access": "access to the course library",
+   "lose": ["Access to the course library and new lessons", "Live sessions and replays included in your plan", "Your saved progress, under our account policy"],
+   "hint": "If you're in the middle of a course, updating your card keeps your progress and access exactly where they are.",
+   "reasons": [("I finished what I came for", NONEED, None, "Thank them, and say how to come back for future courses."),
+               ("I don't have time right now", NONEED, "pause", None),
+               ("It's too expensive", EXP, "downgrade", None),
+               ("The content was too basic or too advanced", QUAL, None, "Ask what level they're at."),
+               ("The platform was hard to use", EASE, None, None),
+               ("I found another course", ALT, "discount", None)],
+   "lede": "Course members often leave because they finished, not because they're unhappy. These templates separate \u201cdone\u201d from \u201cdisappointed\u201d so your survey data stays useful.",
+   "tips": ["\u201cI finished\u201d is a good outcome. Don't fight it with a discount; say how to come back.",
+            "Only say progress or certificates will be lost if that's your actual policy.",
+            "A pause fits members who are busy for a season."],
+   "faq": [("Should I offer a discount to someone who finished the course?", "Usually not. They got what they paid for. A clear note on how to rejoin later is better than a discount they don't need.")]},
+ "membership-communities": {"name": "Paid communities", "title": "Paid community", "customer": "member", "plan": "membership", "access": "access to the community",
+   "lose": ["Access to member-only channels and events", "Replays of past sessions", "Your founding-member price, if you have one"],
+   "hint": "If something changed with your card, updating it keeps your seat in the community without any gap.",
+   "reasons": [("I'm not active enough to justify it", NONEED, "pause", None),
+               ("It's too expensive", EXP, "downgrade", None),
+               ("It wasn't what I expected", QUAL, None, "Ask what they hoped to find."),
+               ("It's too busy and hard to keep up with", EASE, None, "Point them to digest or notification settings, if you have them."),
+               ("I joined a different community", ALT, "discount", None),
+               ("I had a problem with moderation or support", SERV, None, "Offer a direct reply from an organizer.")],
+   "lede": "Community members are paying for people, not software. These templates keep the tone personal and the update link obvious.",
+   "tips": ["Sign the emails from a real organizer if you can, and send them from an address that accepts replies.",
+            "Only mention a founding-member price if the member actually has one and would lose it.",
+            "Read \u201cnot what I expected\u201d answers alongside your sales page. The gap is usually there."],
+   "faq": [("Should community dunning emails come from the founder?", "If replies reach a real person, yes. A friendly name helps, but the address must be accurate: CAN-SPAM forbids false or misleading header information.")]},
+ "subscription-boxes": {"name": "Subscription boxes", "title": "Subscription box and meal kit", "customer": "subscriber", "plan": "subscription", "access": "deliveries",
+   "lose": ["Your upcoming deliveries", "Your saved preferences", "Any subscriber pricing on your plan"],
+   "hint": "Rather skip the next delivery than update your card today? Reply and tell us.",
+   "reasons": [("Products are piling up", NONEED, "pause", "Mention skipping or a less frequent delivery, if you offer it."),
+               ("It's too expensive", EXP, "downgrade", None),
+               ("I didn't like the recent items", QUAL, None, "Ask which items, if they'll say."),
+               ("Delivery problems", SERV, None, "Offer to look into the specific delivery."),
+               ("I found something cheaper", ALT, "discount", None),
+               ("I'm moving", OTHER, None, "Ask whether they'd like to change the delivery address instead.")],
+   "lede": "When a box subscription fails to charge, the next shipment is on the line. These templates say exactly that, without pressure, and offer a skip or pause before a cancel.",
+   "tips": ["Time email 3 before your packing cutoff, so an updated card still makes the next box.",
+            "A skip or a less frequent schedule often fits \u201cpiling up\u201d better than a discount.",
+            "A moving subscriber may only need an address change."],
+   "faq": [("When should the last email go out for a box subscription?", "Before your packing or shipping cutoff for the next box. Set your retry window and the email days so the final notice arrives in time to make the box.")]},
+ "coworking": {"name": "Coworking spaces", "title": "Coworking membership", "customer": "member", "plan": "membership", "access": "access to the space",
+   "lose": ["Your desk or office access", "Meeting-room time included in your plan", "Mail handling, if your plan includes it"],
+   "hint": "Our front desk can help if you'd rather update your card in person.",
+   "reasons": [("I'm working from home more", NONEED, "downgrade", "Mention a day pass or part-time plan, if you sell one."),
+               ("It costs too much", EXP, "downgrade", None),
+               ("My team is growing or moving", OTHER, None, "Ask whether a larger room or another location would help."),
+               ("Noise, space or amenities", QUAL, None, None),
+               ("Internet or building problems", QUAL, None, "Offer a follow-up from the community manager."),
+               ("I found another space", ALT, "discount", None),
+               ("A problem with staff or service", SERV, None, None)],
+   "lede": "Coworking members often run small businesses of their own, so a clear, businesslike notice works best. These templates also cover mail and meeting-room access.",
+   "tips": ["If mail handling is part of the plan, say what happens to mail if the membership ends. Members care about that more than desks.",
+            "\u201cWorking from home more\u201d is a smaller-plan answer, not a lost cause.",
+            "Teams growing out of the space can stay if you have bigger rooms. Ask before they go."],
+   "faq": [("What should we say about a member's mail?", "Only what your policy says, with a date. If you forward or hold mail after a membership ends, state the terms.")]},
+ "consumer-apps": {"name": "Consumer apps", "title": "App premium subscription", "customer": "subscriber", "plan": "premium subscription", "access": "premium features",
+   "lose": ["Premium features while your account is on the free plan", "Premium-only content you've saved, depending on the app", "Your current price, if it's lower than today's"],
+   "hint": "Got a new card recently? Add it here and premium keeps working without a gap.",
+   "reasons": [("I don't use it enough", NONEED, "pause", None),
+               ("It's too expensive", EXP, "downgrade", None),
+               ("It's missing something I need", FEAT, None, "Ask what's missing."),
+               ("It's confusing or hard to use", EASE, None, None),
+               ("Bugs or crashes", QUAL, None, "Ask for device and version, if they'll share it."),
+               ("I switched to another app", ALT, "discount", None)],
+   "lede": "These templates fit apps that bill through Stripe on the web. If customers subscribe through an app store, that store handles billing and payment retries instead.",
+   "tips": ["If some customers pay through an app store and some through Stripe, only send these emails to the Stripe customers.",
+            "Keep the update link pointing to a web page. Don't ask customers to find a setting buried in the app.",
+            "Bug reports in the survey should reach your engineers, not just a churn dashboard."],
+   "faq": [("Do these work for App Store or Google Play subscriptions?", "No. Those stores bill the customer themselves. These templates are for subscriptions you bill directly, for example through Stripe.")]},
+ "home-services": {"name": "Home services", "title": "Cleaning, lawn and pool service plan", "customer": "customer", "plan": "service plan", "access": "scheduled visits",
+   "lose": ["Your regular visit day and time", "The same crew or technician, where we can schedule it", "Your current plan price"],
+   "hint": "Prefer to pay another way, like a bank transfer? Reply and we'll sort it out before your next visit.",
+   "reasons": [("It's too expensive", EXP, "downgrade", "Mention less frequent visits, if you offer them."),
+               ("I don't need it this season", NONEED, "pause", None),
+               ("I'm moving", OTHER, None, "Ask whether the new address is in your area."),
+               ("I wasn't happy with the work", QUAL, None, "Offer a revisit or a call from the owner."),
+               ("Missed or late visits", SERV, None, None),
+               ("I hired someone else or will do it myself", ALT, "discount", None)],
+   "lede": "For recurring home services, a failed payment usually turns into a missed visit. These templates name the next visit date and offer a seasonal pause.",
+   "tips": ["Put the next scheduled visit date in email 3 so the customer knows exactly what's at stake.",
+            "Seasonal services (lawn, pool) should offer a pause before a cancel.",
+            "Quality complaints deserve a call, not a coupon."],
+   "faq": [("Should we stop service the day a payment fails?", "That's your policy to set. Many service businesses keep visiting while retries run, then pause. Whatever you choose, say it plainly in emails 3 and 4.")]},
+ "salons-spas": {"name": "Salons and spas", "title": "Salon and spa membership", "customer": "member", "plan": "membership", "access": "your monthly service",
+   "lose": ["The monthly service included in your plan", "Member pricing on add-ons, if your plan has it", "Unused credits, depending on your plan's rules"],
+   "hint": "You can also update your card at the front desk at your next appointment.",
+   "reasons": [("I'm not using it every month", NONEED, "pause", None),
+               ("It costs too much", EXP, "downgrade", None),
+               ("It's hard to get an appointment", EASE, None, "Ask which days and times they need."),
+               ("I wasn't happy with a service", QUAL, None, "Offer a follow-up from a manager."),
+               ("I'm moving away", OTHER, None, None),
+               ("I found another place", ALT, "discount", None)],
+   "lede": "Spa and salon memberships work when they feel easy. These templates keep the billing fix simple and treat appointment trouble as its own reason.",
+   "tips": ["Say what happens to unused credits only if your written policy says it.",
+            "\u201cHard to get an appointment\u201d is a scheduling problem you can fix.",
+            "Front-desk staff should use the same reason list as your online cancel flow."],
+   "faq": [("What if a member has unused credits when the card fails?", "Follow your written policy and state it plainly. Don't tell members credits will expire unless that's what your terms say.")]},
+ "other-subscriptions": {"name": "Any subscription", "title": "Subscription business", "customer": "customer", "plan": "subscription", "access": "access to your plan",
+   "lose": ["Access to everything included in your plan", "Anything saved to your account, under our policy", "Your current price, if your plan is no longer offered"],
+   "hint": "If you'd like to pay another way, reply and we'll help.",
+   "reasons": [("It's too expensive", EXP, "downgrade", None),
+               ("I'm not using it enough", NONEED, "pause", None),
+               ("It's missing something I need", FEAT, None, "Ask what's missing."),
+               ("I found an alternative", ALT, "discount", None),
+               ("It was hard to use", EASE, None, None),
+               ("Quality wasn't what I expected", QUAL, None, None),
+               ("Customer service let me down", SERV, None, "Offer a direct follow-up.")],
+   "lede": "A general version for any recurring plan. Pick it if your business isn't listed, then edit the nouns.",
+   "tips": ["Swap in your own words for the plan and the customer.",
+            "Delete any \u201cwhat you'd lose\u201d item that isn't true for your business.",
+            "Keep one offer per answer at most."],
+   "faq": [("My business isn't listed. Which should I pick?", "Pick this one, then change the plan name and the \u201cwhat you'd lose\u201d list in the copied text.")]},
+}
+IND_ORDER = ["gyms", "fitness-studios", "car-washes", "saas", "newsletters", "online-courses", "membership-communities",
+             "subscription-boxes", "coworking", "consumer-apps", "home-services", "salons-spas", "other-subscriptions"]
+
+DECODER_CODES = [("expired_card", "expired-card"), ("insufficient_funds", "insufficient-funds"), ("do_not_honor", "do-not-honor"),
+                 ("generic_decline", "generic-decline"), ("authentication_required", "authentication-required")]
+
+GENERAL_FAQ = [
+    ("Are failed-payment emails covered by CAN-SPAM?", "A notice that only deals with a payment on an existing subscription is generally transactional or relationship content, which the FTC says is exempt from most of the Act but must not have false or misleading routing information. If you add promotions, the email may become commercial. These templates include a postal address placeholder anyway, and the win-back email includes an unsubscribe link because it's marketing."),
+    ("Will these templates recover a set percentage of failed payments?", "We don't claim any recovery rate. Results depend on your customers, prices, decline reasons and retry settings."),
+    ("Can I paste these into Stripe?", "Stripe can send its own failed-payment emails with a link to update the payment method. If you send your own emails instead, from your email tool or an automation triggered by a failed invoice, paste these in and turn off any duplicate notices so customers don't get two of each."),
+    ("Is anything I type sent to you?", "No. The generator runs in your browser. Nothing you type or pick is sent anywhere or stored."),
+]
